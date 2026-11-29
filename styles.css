@@ -1661,3 +1661,19 @@ img.is-cut:not(.stage-img){background:radial-gradient(circle closest-side at 50%
 .cs-img img.is-cut{background:none!important;filter:none}
 .detail-image-container img.is-cut{padding:9%}
 .cart-item img.is-cut,.co-item img.is-cut{padding:4%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+
+.info-cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.co-ok.bad{color:#ff6b81}.co-ok.wait{color:#ffb347}
+.co-retry{display:flex;justify-content:center;width:100%;margin-top:12px}
+
+/* ===== carrusel de marcas con logos ===== */
+.brands-track{animation-duration:70s;gap:16px}
+.brands-track a.brand-item{display:flex;align-items:center;justify-content:center;min-width:150px;height:72px;padding:0 28px;font-size:0}
+.brand-item .bl{display:block;width:var(--w);height:auto;color:#cbd5e1;fill:currentColor;transition:color .25s ease,transform .25s ease}
+.brand-item .bl-img{display:block;height:30px;width:auto;max-width:112px;object-fit:contain;filter:brightness(0) invert(1) opacity(.82);transition:filter .25s ease,transform .25s ease}
+.brand-item .bl-txt{font-family:"Poppins",sans-serif;font-weight:800;font-size:16px;letter-spacing:.8px;text-transform:uppercase;color:#cbd5e1;white-space:nowrap;transition:color .25s ease}
+.brand-item:hover .bl{color:#001018;transform:scale(1.08)}
+.brand-item:hover .bl-img{filter:brightness(0);transform:scale(1.08)}
+.brand-item:hover .bl-txt{color:#001018}
+.brands-note{text-align:center;color:var(--text-muted);font-size:11.5px;margin:6px auto 0;max-width:640px;padding:0 16px;opacity:.75}
+@media(max-width:600px){.brands-track a.brand-item{min-width:118px;height:60px;padding:0 18px}.brand-item .bl{width:calc(var(--w)*.8)}.brand-item .bl-img{height:24px;max-width:90px}.brand-item .bl-txt{font-size:13px}}
