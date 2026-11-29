@@ -549,9 +549,9 @@ function toggleSearch(){
 
 /* ---------- PAGOS, ENVÍOS Y FINALIZAR COMPRA (se configura en pagos-config.js) ---------- */
 function payCfg(){
-    const d = { checkout: true, api: '', maximoTarjeta: 0, pedidosEndpoint: '', linkPago: { activo: false, nombre: '' }, epayco: { activo: false, llavePublica: '', pruebas: true }, transferencia: { activo: true, titular: '', bancos: [], nequi: '', llave: '' } };
+    const d = { checkout: false, api: '', maximoTarjeta: 0, pedidosEndpoint: '', linkPago: { activo: false, nombre: '' }, epayco: { activo: false, llavePublica: '', pruebas: true }, transferencia: { activo: true, titular: '', bancos: [], nequi: '', llave: '' } };
     const u = (typeof AJ_PAGOS !== 'undefined' && AJ_PAGOS) ? AJ_PAGOS : {};
-    return Object.assign({}, d, u, { transferencia: Object.assign({}, d.transferencia, u.transferencia || {}), linkPago: Object.assign({}, d.linkPago, u.linkPago || {}), epayco: Object.assign({}, d.epayco, u.epayco || {}) });
+    return Object.assign({}, d, u, { checkout: u.finalizarCompra === true, transferencia: Object.assign({}, d.transferencia, u.transferencia || {}), linkPago: Object.assign({}, d.linkPago, u.linkPago || {}), epayco: Object.assign({}, d.epayco, u.epayco || {}) });
 }
 function shipCfg(){
     const d = { gratis: ['bogota'], tarifas: { pequeno: 0, mediano: 0, grande: 0 }, tamanos: { celulares: 'pequeno', audio: 'pequeno', smartwatch: 'pequeno', cargadores: 'pequeno', fundas: 'pequeno', accesorios: 'pequeno', computacion: 'pequeno', estilo: 'pequeno', hogar: 'pequeno', redes: 'pequeno', almacenamiento: 'pequeno', perifericos: 'mediano', tablets: 'mediano', portatiles: 'mediano', impresion: 'grande', monitores: 'grande', televisores: 'grande', computadores: 'grande', energia: 'grande' }, recargos: {}, seguroPct: 0 };
@@ -600,6 +600,7 @@ async function renderCheckout(){
     const root = document.getElementById('checkoutRoot'); if (!root) return;
     const cfg = payCfg(), $ = id => document.getElementById(id), params = new URLSearchParams(location.search), api = String(cfg.api || '').replace(/\/+$/, '');
     let orders = []; try { orders = JSON.parse(localStorage.getItem('nikotech_orders') || '[]'); } catch (e) {}
+    if (!cfg.checkout) { window.location.replace('catalogo.html'); return; }
     const save = () => { try { localStorage.setItem('nikotech_orders', JSON.stringify(orders.slice(-20))); } catch (e) {} };
     const wid = params.get('id'), pref = params.get('pedido');
     if (api && (wid || pref)) return resultadoPago(root, cfg, api, orders, save, wid, pref, params.get('ref_payco'));
@@ -682,7 +683,9 @@ async function renderCheckout(){
                 if (j.url) { window.location.href = j.url; return; }
                 if (j.epayco) { epaycoOpen(j.epayco, j.ref); return; }
                 try { history.replaceState(null, '', 'checkout.html?pedido=' + j.ref); } catch (x) {}
-                showDone(o, root, cfg); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+                showDone(o, root, cfg); window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (metodo === 'transferencia' || metodo === 'link') setTimeout(() => irAWhatsApp(o), 250);
+                return;
             } catch (x) { btn.disabled = false; btn.innerHTML = btnTxt(); const b = $('coFormErr'); b.textContent = 'No pudimos conectar con el servidor de pagos. Te dejamos tu pedido listo para confirmarlo por WhatsApp.'; b.hidden = false; }
         }
         if (metodo === 'epaycoweb' && sh.cost === null) { formError({ error: 'envio_por_confirmar' }); return; }
@@ -694,7 +697,12 @@ async function renderCheckout(){
         if (cfg.pedidosEndpoint) { try { fetch(cfg.pedidosEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(o) }).catch(() => {}); } catch (x) {} }
         cart = []; saveCart(); updateCartUI(); try { history.replaceState(null, '', 'checkout.html?pedido=' + ref); } catch (x) {}
         showDone(o, root, cfg); window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (metodo === 'transferencia' || metodo === 'link') setTimeout(() => irAWhatsApp(o), 250);
     });
+}
+function irAWhatsApp(o){
+    const m = o.metodo === 'link' ? 'Quiero pagar mi pedido con tarjeta o PSE. ¿Me envías el link de pago?' : 'Quiero pagar mi pedido por transferencia, Nequi o Llave. ¿Me envías los datos de pago?';
+    window.location.href = waLink(orderMsg(o, m));
 }
 function epaycoWeb(cfg, o){
     const back = () => { window.location.href = 'checkout.html?pedido=' + o.ref; };
@@ -768,7 +776,7 @@ function showDone(o, root, cfg, unverified){
         else { icon = 'fa-clock'; cls = ' wait'; head = 'Estamos confirmando tu pago'; block = `<h3>Esperando la confirmación de ePayco</h3><p>Si ya pagaste, verificamos tu pago en ePayco. Envíanos tu pedido por WhatsApp para coordinar el envío.</p><a class="btn-primary co-wa" target="_blank" rel="noopener" href="${wa}"><i class="fa-brands fa-whatsapp"></i> Enviar mi pedido por WhatsApp</a>${retry}`; }
     }
     else if (o.metodo === 'link') block = `<h3>Tu link de pago${nombreM ? ' de ' + esc(nombreM) : ''}</h3><p>Te enviamos un <b>link de pago seguro</b> para pagar con tarjeta de crédito, débito o PSE por WhatsApp o correo. Pulsa el botón para recibirlo ya. Pagas en la plataforma de pago; nosotros no vemos los datos de tu tarjeta.</p><a class="btn-primary co-wa" target="_blank" rel="noopener" href="${waLink(orderMsg(o, 'Quiero pagar mi pedido con tarjeta o PSE. ¿Me envías el link de pago?'))}"><i class="fa-brands fa-whatsapp"></i> Recibir mi link de pago</a><a class="btn-ghost" href="${mail}"><i class="fa-solid fa-envelope"></i> Pedirlo por correo</a>`;
-    else if (o.metodo === 'transferencia') block = `<h3>Cómo pagar</h3><p>Transfiere <b>${total}</b> y escribe <b>${o.ref}</b> como referencia o descripción.</p>${acc.length ? acc.join('') : '<p class="co-note">Te enviamos los datos de pago por WhatsApp o correo apenas recibamos tu mensaje.</p>'}<a class="btn-primary co-wa" target="_blank" rel="noopener" href="${waLink(orderMsg(o, 'Hice mi pedido y te envío el comprobante de pago.'))}"><i class="fa-brands fa-whatsapp"></i> Enviar comprobante por WhatsApp</a><a class="btn-ghost" href="${mail}"><i class="fa-solid fa-envelope"></i> Enviarlo por correo</a>`;
+    else if (o.metodo === 'transferencia') block = `<h3>Continúa por WhatsApp</h3><p>Para pagar por transferencia, Nequi o Llave, escríbenos por WhatsApp con tu pedido <b>${o.ref}</b> y te enviamos los datos de pago. Valor a pagar: <b>${total}</b>.</p><a class="btn-primary co-wa" target="_blank" rel="noopener" href="${waLink(orderMsg(o, 'Quiero pagar mi pedido por transferencia, Nequi o Llave. ¿Me envías los datos de pago?'))}"><i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp</a>${acc.length ? '<p class="co-note">O paga directamente con estos datos y envíanos el comprobante:</p>' + acc.join('') : ''}<a class="btn-ghost" href="${mail}"><i class="fa-solid fa-envelope"></i> Enviarlo por correo</a>`;
     else block = `<h3>${o.metodo === 'addi' ? 'Tu solicitud con Addi' : 'Tu link de pago de ' + nombreM}</h3><p>Te enviamos ${o.metodo === 'addi' ? 'el <b>link para solicitar tu crédito con Addi</b>' : 'un <b>link de pago seguro de ' + nombreM + '</b>'} por WhatsApp o correo. Pulsa el botón para recibirlo ya.</p><a class="btn-primary co-wa" target="_blank" rel="noopener" href="${waLink(orderMsg(o, o.metodo === 'addi' ? 'Quiero pagar mi pedido a cuotas con Addi. ¿Me envías el link?' : 'Quiero pagar mi pedido con ' + nombreM + '. ¿Me envías el link de pago?'))}"><i class="fa-brands fa-whatsapp"></i> Recibir mi link${o.metodo === 'addi' ? ' de Addi' : ' de ' + nombreM}</a><a class="btn-ghost" href="${mail}"><i class="fa-solid fa-envelope"></i> Pedirlo por correo</a>`;
     root.innerHTML = `<div class="co-done"><div class="co-ok${cls}"><i class="fa-solid ${icon}"></i></div><h2>${head}</h2><p>Tu número de pedido es <b class="co-ref" id="coRef">${o.ref}</b> <button class="co-copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('${o.ref}');this.textContent='Copiado'">Copiar</button></p>
       <div class="co-done-grid"><div class="co-card">${block}</div><div class="co-card"><h3>Resumen</h3>${o.items.map(i => `<div class="co-item"><div><b>${esc(i.title)}</b>${i.variant ? `<small>${esc(i.variant)}</small>` : ''}<span>${i.qty} × ${fmt(i.price)}</span></div><em>${fmt(i.qty * i.price)}</em></div>`).join('')}<div class="co-tot"><div><span>Subtotal</span><b>${fmt(o.subtotal)}</b></div><div><span>Envío</span><b>${o.envio === null ? 'Por confirmar' : (o.envio ? fmt(o.envio) : 'Gratis')}</b></div><div class="co-total"><span>Total</span><b>${total}</b></div></div>${o.entrega && o.entrega.direccion ? `<p class="co-note">Entrega en ${esc(o.entrega.direccion)}, ${esc(o.entrega.ciudad)}.</p>` : ''}</div></div>
@@ -1104,7 +1112,7 @@ function renderTrust(){
     const box = document.getElementById('trustBar'); if (!box) return;
     const items = [
         ['boxes-stacked', '+' + products.length + ' productos', 'Celulares, computación, audio y más'],
-        ['credit-card', 'Paga como prefieras', payCfg().api ? 'Tarjeta, PSE, Nequi, transferencia y cuotas' : ('Transferencia, Nequi y Llave' + ((payCfg().linkPago.activo || (payCfg().epayco.activo && payCfg().epayco.llavePublica)) ? ', tarjeta y PSE' : ''))],
+        payCfg().checkout === false ? ['whatsapp', 'Compra por WhatsApp', 'Te asesoramos y confirmamos disponibilidad', 'fa-brands'] : ['credit-card', 'Paga como prefieras', payCfg().api ? 'Tarjeta, PSE, Nequi, transferencia y cuotas' : ('Transferencia, Nequi y Llave' + ((payCfg().linkPago.activo || (payCfg().epayco.activo && payCfg().epayco.llavePublica)) ? ', tarjeta y PSE' : ''))],
         ['truck-fast', 'Envío gratis en Bogotá', 'Y envíos a todo el país'],
         ['file-invoice', 'Cotización formal', 'Para empresas y compras por volumen']
     ];
