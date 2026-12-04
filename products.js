@@ -14,6 +14,7 @@ const products = [{"id": 1, "title": "Apple Batería MagSafe para iPhone Air", "
 
 /* ---------- UTILIDADES ---------- */
 document.write('<script src="pagos-config.js?t=' + Math.floor(Date.now() / 300000) + '"><\/script>');
+document.write('<script src="precios-tendencias.js?t=' + Math.floor(Date.now() / 300000) + '"><\/script>');
 const ALL_PRODUCTS = products.slice();
 const POOL = [];   // productos que no se ven en la sección actual (catálogo o tendencias) pero siguen disponibles para el carrito
 function fmt(v){ return '$' + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -895,6 +896,10 @@ function applyAjustes(){
 }
 
 /* ---------- INICIALIZACIÓN ---------- */
+function aplicarPreciosTr(){
+    if (typeof AJ_PRECIOS_TR === 'undefined' || !AJ_PRECIOS_TR) return;
+    Object.entries(AJ_PRECIOS_TR).forEach(([id, v]) => { const p = ALL_PRODUCTS.find(x => x.id === +id); if (p && p.tr && +v > 0) p.price = +v; });
+}
 function splitSeccion(){
     const sec = window.__SEC === 'tendencias';
     for (let i = products.length - 1; i >= 0; i--) { const p = products[i]; if (!!p.tr !== sec) { POOL.push(p); products.splice(i, 1); } }
@@ -913,6 +918,7 @@ function renderTendencias(){
     renderProducts(list, 'tendenciasGrid');
 }
 document.addEventListener('DOMContentLoaded', () => {
+    try { aplicarPreciosTr(); } catch (e) { console.error('precios-tendencias.js:', e); }
     try { applyAjustes(); } catch (e) { console.error('ajustes.js:', e); }
     splitSeccion(); addNavTendencias();
     try { initAnalytics(); } catch (e) { console.error('estadísticas:', e); }
