@@ -1677,3 +1677,11 @@ img.is-cut:not(.stage-img){background:radial-gradient(circle closest-side at 50%
 .brand-item:hover .bl-txt{color:#001018}
 .brands-note{text-align:center;color:var(--text-muted);font-size:11.5px;margin:6px auto 0;max-width:640px;padding:0 16px;opacity:.75}
 @media(max-width:600px){.brands-track a.brand-item{min-width:118px;height:60px;padding:0 18px}.brand-item .bl{width:calc(var(--w)*.8)}.brand-item .bl-img{height:24px;max-width:90px}.brand-item .bl-txt{font-size:13px}}
+
+/* ===== sección "Gadgets en tendencia" ===== */
+.trend{padding-top:10px}
+.trend-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+.trend-tag{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:rgba(255,122,69,.14);border:1px solid rgba(255,122,69,.4);color:#ffa07a;font-weight:700;font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+.trend-title{text-align:left!important;margin:10px 0 0!important}.trend-title::after{margin-left:0!important}
+.trend-head p{color:var(--text-muted);margin-top:8px;max-width:520px}
+@media(max-width:700px){.trend-head{align-items:flex-start}.trend-head .btn-primary{width:100%;justify-content:center}}
